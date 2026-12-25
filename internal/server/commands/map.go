@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/NHAS/reverse_ssh/internal"
 	"github.com/NHAS/reverse_ssh/internal/server/users"
 	"github.com/NHAS/reverse_ssh/internal/terminal"
 	"github.com/fatih/color"
@@ -106,7 +107,7 @@ func formatLabel(conn *ssh.ServerConn, id string) string {
 
 	hostname := users.NormaliseHostname(conn.User())
 	addr := conn.RemoteAddr().String()
-	version := string(conn.ClientVersion())
+	version := internal.StripDeviceIDFromVersion(string(conn.ClientVersion()))
 
 	// Trim SSH version prefix for brevity ("SSH-_guess-windows_amd64" -> "windows_amd64")
 	version = strings.TrimPrefix(version, "SSH-_guess-")

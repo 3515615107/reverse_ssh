@@ -51,6 +51,10 @@ var (
 	ntlmProxyCreds string
 
 	versionString string
+
+	bakedConnectTimeout string
+	bakedProcessName    string
+	bakedForeground     string
 )
 
 func printHelp() {
@@ -91,6 +95,15 @@ func makeInitialSettings() (*client.Settings, error) {
 		}
 	}
 
+	if bakedConnectTimeout != "" {
+		timeout, err := strconv.Atoi(bakedConnectTimeout)
+		if err != nil {
+			return nil, fmt.Errorf("invalid baked connect timeout %q: %w", bakedConnectTimeout, err)
+		}
+
+		settings.ConnectTimeout = time.Duration(timeout) * time.Second
+	}
+
 	return settings, nil
 }
 
@@ -123,7 +136,7 @@ func main() {
 		return
 	}
 
-	fg := line.IsSet("foreground")
+	fg := line.IsSet("foreground") || bakedForeground == "true"
 
 	proxyaddress, _ := line.GetArgString("proxy")
 	if len(proxyaddress) > 0 {
@@ -176,6 +189,10 @@ func main() {
 	}
 
 	timeoutInt := 180
+	if bakedConnectTimeout != "" {
+		timeoutInt = int(settings.ConnectTimeout / time.Second)
+	}
+
 	timeout, err := line.GetArgString("connect-timeout")
 	if err == nil {
 		timeoutInt, err = strconv.Atoi(timeout)
@@ -268,6 +285,10 @@ func main() {
 	}
 
 	processArgv, _ := line.GetArgsString("process_name")
+	if len(processArgv) == 0 && bakedProcessName != "" {
+		processArgv = []string{bakedProcessName}
+	}
+
 	err = Fork(settings, processArgv...)
 	if err != nil {
 		Run(settings)

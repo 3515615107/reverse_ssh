@@ -362,6 +362,11 @@ func Run(settings *Settings) {
 		l.Warning("Couldnt get host name: %s", sysinfoError)
 	}
 
+	deviceID := getDeviceID()
+	if deviceID != "" {
+		l.Info("Using device id %q for connection identification", deviceID)
+	}
+
 	config := &ssh.ClientConfig{
 		Timeout: settings.ConnectTimeout,
 		User:    fmt.Sprintf("%s.%s", username, hostname),
@@ -385,6 +390,10 @@ func Run(settings *Settings) {
 
 	if settings.VersionString != "" {
 		config.ClientVersion = "SSH-" + settings.VersionString
+	}
+
+	if deviceID != "" {
+		config.ClientVersion = internal.AddDeviceIDToVersion(config.ClientVersion, deviceID)
 	}
 
 	realAddr, scheme := determineConnectionType(settings.Addr)

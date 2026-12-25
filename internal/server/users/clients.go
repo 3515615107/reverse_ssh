@@ -46,9 +46,19 @@ func AssociateClient(conn *ssh.ServerConn) (string, string, error) {
 		}
 	}
 
-	idString, err := internal.RandomString(20)
-	if err != nil {
-		return "", "", err
+	idString := internal.DeviceIDFromVersion(conn.ClientVersion())
+	if idString == "" {
+		var err error
+		idString, err = internal.RandomString(20)
+		if err != nil {
+			return "", "", err
+		}
+	} else if old, ok := allClients[idString]; ok {
+		// The same device reconnected before the server noticed the old
+		// connection had gone away. Replace the stale connection so the
+		// device keeps the same identifier.
+		_disassociateClientLocked(idString, old)
+		old.Close()
 	}
 
 	username := NormaliseHostname(conn.User())
@@ -58,6 +68,13 @@ func AssociateClient(conn *ssh.ServerConn) (string, string, error) {
 	addAlias(idString, conn.Permissions.Extensions["pubkey-fp"])
 	if conn.Permissions.Extensions["comment"] != "" {
 		addAlias(idString, conn.Permissions.Extensions["comment"])
+	}
+	// OpenSSH lowercases hostnames before opening a ProxyJump channel, so
+	// add the lowercase spelling as an alias. Keep the device ID itself in
+	// its original case so "ls" and watch.log still show the serial as
+	// reported by the device.
+	if lowerID := strings.ToLower(idString); lowerID != idString {
+		addAlias(idString, lowerID)
 	}
 	allClients[idString] = conn
 
@@ -113,6 +130,10 @@ func DisassociateClient(uniqueId string, conn *ssh.ServerConn) {
 	lck.Lock()
 	defer lck.Unlock()
 
+	_disassociateClientLocked(uniqueId, conn)
+}
+
+func _disassociateClientLocked(uniqueId string, conn *ssh.ServerConn) {
 	if _, ok := allClients[uniqueId]; !ok {
 		//If this is already removed then we dont need to remove it again.
 		return
@@ -136,7 +157,6 @@ func DisassociateClient(uniqueId string, conn *ssh.ServerConn) {
 
 	delete(allClients, uniqueId)
 	delete(uniqueIdToAllAliases, uniqueId)
-
 }
 
 func _disassociateFromOwners(uniqueId, owners string) {

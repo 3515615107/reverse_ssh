@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/NHAS/reverse_ssh/internal"
 	"github.com/NHAS/reverse_ssh/internal/server/users"
 	"github.com/NHAS/reverse_ssh/internal/terminal"
 	"github.com/NHAS/reverse_ssh/internal/terminal/autocomplete"
@@ -40,7 +41,7 @@ func fancyTable(tty io.ReadWriter, applicable []displayItem) {
 			owners = strings.Join(strings.Split(a.sc.Permissions.Extensions["owners"], ","), "\n")
 		}
 
-		if err := t.AddValues(fmt.Sprintf("%s\n%s\n%s\n%s\n", a.id, keyId, users.NormaliseHostname(a.sc.User()), a.sc.RemoteAddr().String()), owners, string(a.sc.ClientVersion())); err != nil {
+		if err := t.AddValues(fmt.Sprintf("%s\n%s\n%s\n%s\n", a.id, keyId, users.NormaliseHostname(a.sc.User()), a.sc.RemoteAddr().String()), owners, internal.StripDeviceIDFromVersion(string(a.sc.ClientVersion()))); err != nil {
 			log.Println("Error drawing pretty ls table (THIS IS A BUG): ", err)
 			return
 		}
@@ -112,7 +113,7 @@ func (l *list) Run(user *users.User, tty io.ReadWriter, line terminal.ParsedLine
 			owners = "public"
 		}
 
-		fmt.Fprintf(tty, "%s %s %s %s, owners: %s, version: %s", color.YellowString(tr.id), keyId, color.BlueString(users.NormaliseHostname(tr.sc.User())), tr.sc.RemoteAddr().String(), owners, tr.sc.ClientVersion())
+		fmt.Fprintf(tty, "%s %s %s %s, owners: %s, version: %s", color.YellowString(tr.id), keyId, color.BlueString(users.NormaliseHostname(tr.sc.User())), tr.sc.RemoteAddr().String(), owners, internal.StripDeviceIDFromVersion(string(tr.sc.ClientVersion())))
 
 		if i != len(toReturn)-1 {
 			fmt.Fprint(tty, sep)

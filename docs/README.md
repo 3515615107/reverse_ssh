@@ -111,6 +111,24 @@ http://your.rssh.server.internal:3232/windows_dll
 CC=x86_64-w64-mingw32-gcc GOOS=windows RSSH_HOMESERVER=192.168.1.1:2343 make client_dll
 ```
 
+### Static Linux Builds
+
+Linux builds are written to `bin/` with an architecture suffix:
+
+```sh
+make client server
+# bin/client-x86_64
+# bin/server-x86_64
+
+make arm64_static
+# bin/client-aarch64
+# bin/server-aarch64
+```
+
+The `arm64_static` target cross-compiles with `CGO_ENABLED=0`, so the resulting
+binaries have no external libc dependency and can run on arm64 Linux systems
+including musl-based distributions.
+
 ### User privileges 
 
 If you want to run a multi-user server were all users are not entirely trusted with all clients you can set up access privileges. 
@@ -197,10 +215,10 @@ When manually building the binary, specify the server address in the `RSSH_HOMES
 $ RSSH_HOMESERVER=your.rssh.server.internal:3232 make
 
 # Will connect to your.rssh.server.internal:3232, even though no destination is specified
-$ bin/client
+$ bin/client-x86_64
 
 # Behaviour is otherwise normal; will connect to the supplied host, e.g example.com:3232
-$ bin/client -d example.com:3232
+$ bin/client-x86_64 -d example.com:3232
 ```
 
 ### `CONNECT` Proxy 
